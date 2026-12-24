@@ -34,6 +34,7 @@ interface PlayerContextValue {
   removeFromQueue: (index: number) => void
   reorderQueue: (from: number, to: number) => void
   clearQueue: () => void
+  forgetTrack: (id: string) => void
   cycleRepeat: () => void
   toggleShuffle: () => void
 }
@@ -227,6 +228,35 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     persist({ queue: currentTrack ? [currentTrack.id] : [], currentIndex: currentTrack ? 0 : -1 })
   }, [currentTrack, persist])
 
+  const forgetTrack = useCallback((id: string) => {
+    const removesCurrent = currentTrack?.id === id
+    if (removesCurrent) {
+      audioRef.current?.pause()
+      audioRef.current?.removeAttribute('src')
+      audioRef.current?.load()
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
+      objectUrlRef.current = null
+      setCurrentTrack(null)
+      setIsPlaying(false)
+      setCurrentTime(0)
+      setDuration(0)
+      currentTimeRef.current = 0
+    }
+    setTrackIds((queue) => {
+      const removedIndex = queue.indexOf(id)
+      if (removedIndex < 0) return queue
+      const nextQueue = queue.filter((trackId) => trackId !== id)
+      const nextIndex = removesCurrent ? -1 : removedIndex < currentIndex ? currentIndex - 1 : currentIndex
+      setCurrentIndex(nextIndex)
+      setTimeout(() => persist({
+        queue: nextQueue,
+        currentIndex: nextIndex,
+        ...(removesCurrent ? { lastTrackId: undefined, lastPosition: 0 } : {}),
+      }), 0)
+      return nextQueue
+    })
+  }, [currentIndex, currentTrack, persist])
+
   const cycleRepeat = useCallback(() => {
     setRepeat((mode) => {
       const nextMode = mode === 'off' ? 'all' : mode === 'all' ? 'one' : 'off'
@@ -329,7 +359,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     trackIds, currentIndex, currentTrack, isPlaying, currentTime, duration, repeat, shuffle,
     queueOpen, setQueueOpen, toggle, playTrack, playAt, next, previous,
     seek: (seconds) => { if (audioRef.current) audioRef.current.currentTime = seconds },
-    enqueue, playNext, removeFromQueue, reorderQueue, clearQueue, cycleRepeat, toggleShuffle,
+    enqueue, playNext, removeFromQueue, reorderQueue, clearQueue, forgetTrack, cycleRepeat, toggleShuffle,
   }
 
   return (

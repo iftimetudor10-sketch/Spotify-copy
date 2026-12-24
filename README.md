@@ -106,7 +106,7 @@ The production build emits static files to `dist/`. The deployed app requires it
 ## Supabase Setup
 
 1. Create a Supabase project on the Free plan.
-2. Open the SQL Editor and run `supabase/migrations/20261001000000_shared_music_library.sql`.
+2. For a new project, open the SQL Editor and run `supabase/migrations/20261001000000_shared_music_library.sql` once. This creates the private `group-music` bucket and its access policies. Do not make the bucket public. The library refreshes when a tab regains focus and every 30 seconds while open.
 3. Keep email/password signups and email confirmation enabled. Set the Auth Site URL to the Vercel app URL and add both `http://localhost:5173/**` and `http://127.0.0.1:5173/**` to the allowed redirect URLs for local development. Signup and password-reset emails return to the app's current origin.
 4. Configure a custom SMTP provider before inviting friends. Supabase's default sender is best-effort, limited to 2 emails per hour, and only delivers to addresses on the Supabase organization team. A free SMTP tier may be available from third parties, but requirements and limits vary; verify the provider's current terms and sender/domain requirements. Do not add friends as Supabase organization members to bypass this restriction; that grants project dashboard access. Do not disable confirmation just to work around email delivery without accepting that unverified addresses can be registered.
 5. Copy the Supabase project URL and publishable key into `.env.local` for local development. Add the same variables to Vercel for Production and Preview deployments.

@@ -114,14 +114,17 @@ export async function uploadTrack(groupId: string, userId: string, file: File, p
   const folder = `${groupId}/${userId}/${id}`
   const audioPath = `${folder}/audio.mp3`
   let artworkPath: string | undefined
-  let audioUploaded = false
 
   const { error: audioError } = await client.storage.from(MUSIC_BUCKET).upload(audioPath, file, {
     contentType: 'audio/mpeg',
     upsert: false,
   })
-  if (audioError) throw audioError
-  audioUploaded = true
+  if (audioError) {
+    if (audioError.message.toLowerCase().includes('bucket not found')) {
+      throw new Error('The private group-music bucket is missing. Apply the Supabase migrations before uploading.')
+    }
+    throw audioError
+  }
 
   try {
     const artworkFormat = parsed.artwork ? artworkExtension(parsed.artwork.blob) : null
@@ -156,10 +159,12 @@ export async function uploadTrack(groupId: string, userId: string, file: File, p
     if (error) throw error
     return mapTrack(data as TrackRow)
   } catch (error) {
-    await client.storage.from(MUSIC_BUCKET).remove([audioPath, ...(artworkPath ? [artworkPath] : [])])
+    const { error: cleanupError } = await client.storage.from(MUSIC_BUCKET).remove([audioPath, ...(artworkPath ? [artworkPath] : [])])
+    if (cleanupError) {
+      const reason = error instanceof Error ? error.message : 'The track metadata could not be saved.'
+      throw new Error(`${reason} Uploaded files could not be cleaned up: ${cleanupError.message}`)
+    }
     throw error
-  } finally {
-    if (!audioUploaded) await client.storage.from(MUSIC_BUCKET).remove([audioPath])
   }
 }
 
@@ -175,6 +180,25 @@ export async function loadTrackArtwork(track: Track) {
   const { data, error } = await requireSupabase().storage.from(MUSIC_BUCKET).download(track.artworkPath)
   if (error) throw error
   return data
+}
+
+export async function deleteTrack(groupId: string, trackId: string) {
+  const client = requireSupabase()
+  const { data, error } = await client
+    .from('tracks')
+    .delete()
+    .eq('group_id', groupId)
+    .eq('id', trackId)
+    .select('audio_path, artwork_path')
+    .maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error('Track not found or you do not have permission to delete it.')
+
+  const paths = [data.audio_path, data.artwork_path].filter((path): path is string => Boolean(path))
+  const { error: storageError } = await client.storage.from(MUSIC_BUCKET).remove(paths)
+  return storageError
+    ? `Track was deleted from the library, but its audio files remain in storage: ${storageError.message}`
+    : null
 }
 
 export async function createPlaylist(groupId: string, userId: string, name: string, trackIds: string[]) {

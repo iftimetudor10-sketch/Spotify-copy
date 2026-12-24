@@ -5,7 +5,7 @@ export function UploadDropzone({ onFiles }: { onFiles: (files: File[]) => void }
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const acceptFiles = (files: FileList | null) => {
-    if (files) onFiles(Array.from(files).filter((file) => file.type === 'audio/mpeg' || file.name.toLowerCase().endsWith('.mp3')))
+    if (files) onFiles(Array.from(files))
   }
   return (
     <div className={`upload-dropzone ${dragging ? 'is-dragging' : ''}`} onDragOver={(event) => { event.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); acceptFiles(event.dataTransfer.files) }}>

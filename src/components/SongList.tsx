@@ -1,4 +1,4 @@
-import { ListPlus, Play, PlayCircle, X } from 'lucide-react'
+import { ListPlus, Play, PlayCircle, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { formatTime } from '../lib/audio'
 import type { Track } from '../types'
@@ -12,12 +12,14 @@ interface SongListProps {
   selected?: string[]
   onSelect?: (id: string) => void
   onRemove?: (index: number) => void
+  onDelete?: (track: Track) => void
+  canDelete?: (track: Track) => boolean
   activeId?: string
   showHeader?: boolean
   onReorder?: (fromId: string, toId: string) => void
 }
 
-export function SongList({ tracks, onPlay, onQueue, onPlayNext, selected = [], onSelect, onRemove, activeId, showHeader = true, onReorder }: SongListProps) {
+export function SongList({ tracks, onPlay, onQueue, onPlayNext, selected = [], onSelect, onRemove, onDelete, canDelete, activeId, showHeader = true, onReorder }: SongListProps) {
   const [dragId, setDragId] = useState<string | null>(null)
   if (!tracks.length) return <div className="empty-row">Nothing here yet. Add a few tracks to get started.</div>
   return (
@@ -38,7 +40,8 @@ export function SongList({ tracks, onPlay, onQueue, onPlayNext, selected = [], o
             {onQueue && <button className="icon-button" aria-label={`Add ${track.title} to queue`} onClick={() => onQueue(track)}><ListPlus size={17} /></button>}
             {onPlayNext && <button className="icon-button" aria-label={`Play ${track.title} next`} onClick={() => onPlayNext(track)}><PlayCircle size={17} /></button>}
             {onRemove && <button className="icon-button" aria-label={`Remove ${track.title}`} onClick={() => onRemove(index)}><X size={16} /></button>}
-            {!onQueue && !onPlayNext && !onRemove && <button className="icon-button" aria-label={`Play ${track.title}`} onClick={() => onPlay(track)}><Play size={16} /></button>}
+            {onDelete && (!canDelete || canDelete(track)) && <button className="icon-button" aria-label={`Delete ${track.title}`} onClick={() => onDelete(track)}><Trash2 size={16} /></button>}
+            {!onQueue && !onPlayNext && !onRemove && !onDelete && <button className="icon-button" aria-label={`Play ${track.title}`} onClick={() => onPlay(track)}><Play size={16} /></button>}
           </span>
         </div>
       ))}

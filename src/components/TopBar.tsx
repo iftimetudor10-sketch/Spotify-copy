@@ -5,6 +5,7 @@ import { defaultSettings, type ThemeMode } from '../types'
 import { useAuth } from '../hooks/useAuthContext'
 import { useIndexedDb } from '../hooks/useIndexedDb'
 import { getUserSettings, saveUserSettings } from '../lib/library'
+import { useToast } from './Toast'
 
 const links = [
   { to: '/upload', label: 'Import music', icon: Upload },
@@ -16,6 +17,7 @@ const links = [
 export function TopBar() {
   const auth = useAuth()
   const { tracks } = useIndexedDb()
+  const toast = useToast()
   const [theme, setTheme] = useState<ThemeMode>('dark')
   const [inviteCode, setInviteCode] = useState('')
   const [inviteBusy, setInviteBusy] = useState(false)
@@ -61,6 +63,13 @@ export function TopBar() {
       setAccountError('Clipboard access is unavailable. Select and copy the invite code.')
     }
   }
+  const switchAccount = async () => {
+    try {
+      await auth.signOut()
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not sign out. Please try again.', true)
+    }
+  }
   return (
     <aside className="sidebar">
       <NavLink className="brand" to="/songs"><span className="brand-mark"><Music2 size={20} /></span><span>folio<span className="brand-period">.</span></span></NavLink>
@@ -73,7 +82,7 @@ export function TopBar() {
         <div className="account-summary"><strong>{auth.group?.name}</strong><small>{auth.user?.email}</small></div>
         <div className="account-actions">
           {auth.group?.role === 'admin' && <button className="icon-button" title="Invite a friend" aria-label="Invite a friend" onClick={() => void makeInvite()} disabled={inviteBusy}><UserRoundPlus size={17} /></button>}
-          <button className="icon-button" title="Sign out" aria-label="Sign out" onClick={() => void auth.signOut()}><LogOut size={17} /></button>
+          <button className="button button-outline account-switch" title="Sign out and open the sign-in or registration screen" onClick={() => void switchAccount()}><LogOut size={15} /><span>Log in / Register</span></button>
         </div>
         {accountError && <p className="account-error" role="alert">{accountError}</p>}
       </div>
