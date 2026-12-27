@@ -8,15 +8,15 @@ import { getUserSettings, saveUserSettings } from '../lib/library'
 import { useToast } from './Toast'
 
 const links = [
-  { to: '/upload', label: 'Import music', icon: Upload },
   { to: '/songs', label: 'All songs', icon: Library },
   { to: '/playlists', label: 'Playlists', icon: Disc3 },
+  { to: '/upload', label: 'Import music', icon: Upload },
   { to: '/now-playing', label: 'Now playing', icon: Headphones },
 ]
 
 export function TopBar() {
   const auth = useAuth()
-  const { tracks } = useIndexedDb()
+  const { tracks, playlists } = useIndexedDb()
   const toast = useToast()
   const [theme, setTheme] = useState<ThemeMode>('dark')
   const [inviteCode, setInviteCode] = useState('')
@@ -77,11 +77,21 @@ export function TopBar() {
       <nav aria-label="Main navigation" className="primary-nav">
         {links.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}><Icon size={18} /><span>{label}</span>{to === '/songs' && <small>{tracks.length}</small>}</NavLink>)}
       </nav>
+      <nav aria-label="Mobile navigation" className="mobile-nav">
+        {links.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} className={({ isActive }) => `mobile-nav-link ${isActive ? 'is-active' : ''}`}><Icon size={18} /><span>{label === 'All songs' ? 'Library' : label === 'Import music' ? 'Import' : label}</span></NavLink>)}
+      </nav>
+      {playlists.length > 0 && <div className="sidebar-playlists">
+        <div className="library-label">MADE BY YOU</div>
+        {playlists.slice(0, 3).map((playlist) => <NavLink key={playlist.id} to={`/playlists/${playlist.id}`} className="sidebar-playlist">{playlist.name}</NavLink>)}
+      </div>}
       <div className="sidebar-bottom">
         <button className="theme-toggle" onClick={() => void toggleTheme()} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}<span>{theme === 'dark' ? 'Daylight' : 'After hours'}</span></button>
-        <div className="account-summary"><strong>{auth.group?.name}</strong><small>{auth.user?.email}</small></div>
+        {auth.group && <div className="sidebar-group">
+          <span className="group-avatar">{auth.group.name.slice(0, 2).toUpperCase()}</span>
+          <span className="sidebar-group-copy"><strong>{auth.group.name}</strong><small>Private group · {auth.group.role === 'admin' ? 'Admin' : 'Member'}</small></span>
+          {auth.group.role === 'admin' && <button className="icon-button group-invite" title="Invite a friend" aria-label="Invite a friend" onClick={() => void makeInvite()} disabled={inviteBusy}><UserRoundPlus size={16} /></button>}
+        </div>}
         <div className="account-actions">
-          {auth.group?.role === 'admin' && <button className="icon-button" title="Invite a friend" aria-label="Invite a friend" onClick={() => void makeInvite()} disabled={inviteBusy}><UserRoundPlus size={17} /></button>}
           <button className="button button-outline account-switch" title="Sign out and open the sign-in or registration screen" onClick={() => void switchAccount()}><LogOut size={15} /><span>Log in / Register</span></button>
         </div>
         {accountError && <p className="account-error" role="alert">{accountError}</p>}
