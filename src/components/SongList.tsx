@@ -37,11 +37,11 @@ export function SongList({ tracks, onPlay, onQueue, onPlayNext, selected = [], o
           <span className="song-album">{track.album}</span>
           <span className="song-duration">{formatTime(track.duration)}</span>
           <span className="song-actions">
+            <button className="icon-button song-play-button" aria-label={`Play ${track.title}`} title={`Play ${track.title}`} onClick={() => onPlay(track)}><Play size={16} fill="currentColor" /></button>
             {onQueue && <button className="icon-button" aria-label={`Add ${track.title} to queue`} onClick={() => onQueue(track)}><ListPlus size={17} /></button>}
             {onPlayNext && <button className="icon-button" aria-label={`Play ${track.title} next`} onClick={() => onPlayNext(track)}><PlayCircle size={17} /></button>}
             {onRemove && <button className="icon-button" aria-label={`Remove ${track.title}`} onClick={() => onRemove(index)}><X size={16} /></button>}
             {onDelete && (!canDelete || canDelete(track)) && <button className="icon-button" aria-label={`Delete ${track.title}`} onClick={() => onDelete(track)}><Trash2 size={16} /></button>}
-            {!onQueue && !onPlayNext && !onRemove && !onDelete && <button className="icon-button" aria-label={`Play ${track.title}`} onClick={() => onPlay(track)}><Play size={16} /></button>}
           </span>
         </div>
       ))}

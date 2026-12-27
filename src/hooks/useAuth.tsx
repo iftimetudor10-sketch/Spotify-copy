@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { isSupabaseConfigured, requireSupabase } from '../lib/supabase'
 import { useAuth } from './useAuthContext'
@@ -11,6 +11,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [groupLoading, setGroupLoading] = useState(isSupabaseConfigured)
   const [groupError, setGroupError] = useState('')
   const [passwordRecovery, setPasswordRecovery] = useState(false)
+  const activeUserIdRef = useRef<string | null>(null)
+  const authEventVersionRef = useRef(0)
   const userId = user?.id
 
   useEffect(() => {
@@ -23,18 +25,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const client = requireSupabase()
     let active = true
     const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null)
-      setGroupLoading(Boolean(session?.user))
+      authEventVersionRef.current += 1
+      const nextUser = session?.user ?? null
+      const nextUserId = nextUser?.id ?? null
+      const userChanged = activeUserIdRef.current !== nextUserId
+      activeUserIdRef.current = nextUserId
+      setUser(nextUser)
+      setLoading(false)
+      if (userChanged || !nextUser) {
+        setGroupLoading(Boolean(nextUser))
+        setGroup(null)
+        setGroupError('')
+      }
       setPasswordRecovery(event === 'PASSWORD_RECOVERY')
-      setGroup(null)
     })
 
+    const initialEventVersion = authEventVersionRef.current
     void client.auth.getSession().then(({ data, error }) => {
       if (!active) return
-      if (!error) {
-        setUser(data.session?.user ?? null)
-        setGroupLoading(Boolean(data.session?.user))
-      } else setGroupLoading(false)
+      if (authEventVersionRef.current === initialEventVersion) {
+        if (!error) {
+          const initialUser = data.session?.user ?? null
+          activeUserIdRef.current = initialUser?.id ?? null
+          setUser(initialUser)
+          setGroupLoading(Boolean(initialUser))
+        } else setGroupLoading(false)
+      }
+      setLoading(false)
+    }).catch((error: unknown) => {
+      if (!active) return
+      console.error('Could not restore the authentication session', error)
+      if (authEventVersionRef.current === initialEventVersion) {
+        activeUserIdRef.current = null
+        setUser(null)
+        setGroup(null)
+        setGroupLoading(false)
+      }
       setLoading(false)
     })
 
